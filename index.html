@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meus Treinos 4.0.15</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d4ed8"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Meus Treinos 4.0.16</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d4ed8"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#e9ebee;--c:#fff;--t:#14161a;--m:#59616b;--l:#cbd0d6;--a:#1f5fbf;--ok:#18733f;color-scheme:light}
 :root[data-t=dark]{--bg:#181b20;--c:#242830;--t:#eef0f3;--m:#a7aeb8;--l:#3a404a;--a:#6ea3f5;color-scheme:dark}
@@ -122,13 +122,84 @@ function normalize(d){
  })});
  d.schemaVersion=4;return d;
 }
-function load(){
- let raw=null;
- try{raw=localStorage.getItem(KEY);S=normalize(raw?JSON.parse(raw):{});
-  if(raw&&!localStorage.getItem('treinos-backup-pre-4'))localStorage.setItem('treinos-backup-pre-4',raw);
- }catch(e){if(!S){S=normalize({});locked=true;warn='Não foi possível ler os dados salvos. Nada será gravado por cima. Restaure um backup em Ajustes.'}else warn='Sem espaço para a cópia de segurança. Exporte um backup.'}
+const DB_NAME='meus-treinos-local',DB_VERSION=1,DB_STORE='app';
+let localDB=null,storageMode='localStorage',persistTail=Promise.resolve();
+function openLocalDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window))return reject(new Error('IndexedDB não disponível neste navegador.'));
+  const req=indexedDB.open(DB_NAME,DB_VERSION);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE,{keyPath:'key'});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||new Error('Falha ao abrir o IndexedDB.'));
+  req.onblocked=()=>reject(new Error('A abertura do banco local foi bloqueada por outra aba.'));
+ });
 }
-function save(){if(locked)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){warn='Não foi possível salvar. Exporte um backup agora (Ajustes).';const w=$('warn');if(w)w.textContent=warn}}
+function idbReadState(){
+ return new Promise((resolve,reject)=>{
+  const tx=localDB.transaction(DB_STORE,'readonly'),req=tx.objectStore(DB_STORE).get('state');
+  req.onsuccess=()=>resolve(req.result?.value??null);
+  req.onerror=()=>reject(req.error||new Error('Falha ao ler os dados locais.'));
+  tx.onabort=()=>reject(tx.error||new Error('Leitura local cancelada.'));
+ });
+}
+function idbWriteState(value){
+ return new Promise((resolve,reject)=>{
+  const tx=localDB.transaction(DB_STORE,'readwrite');
+  tx.objectStore(DB_STORE).put({key:'state',value,savedAt:Date.now()});
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error||new Error('Falha ao gravar no IndexedDB.'));
+  tx.onabort=()=>reject(tx.error||new Error('Gravação local cancelada.'));
+ });
+}
+function showStorageWarning(message){
+ warn=message;
+ const node=$('warn');if(node)node.textContent=warn;
+}
+async function load(){
+ let raw=null;
+ try{raw=localStorage.getItem(KEY)}catch(e){}
+ try{
+  localDB=await openLocalDB();
+  const stored=await idbReadState();
+  if(stored){
+   S=normalize(stored);
+   storageMode='indexedDB';
+  }else{
+   S=normalize(raw?JSON.parse(raw):{});
+   await idbWriteState(S);
+   storageMode='indexedDB';
+   if(raw&&!localStorage.getItem('treinos-backup-pre-4'))localStorage.setItem('treinos-backup-pre-4',raw);
+   if(raw)showStorageWarning('Dados migrados para o IndexedDB. A cópia anterior foi mantida como recuperação.');
+  }
+ }catch(e){
+  localDB=null;storageMode='localStorage';
+  try{
+   S=normalize(raw?JSON.parse(raw):{});
+   showStorageWarning('Armazenamento IndexedDB indisponível. O aplicativo continuará usando a cópia local de segurança. '+(e?.message||''));
+  }catch(parseError){
+   S=normalize({});locked=true;
+   showStorageWarning('Não foi possível ler os dados salvos. Nada será gravado por cima. Restaure um backup em Ajustes.');
+  }
+ }
+}
+function save(){
+ if(locked)return;
+ let snapshot;
+ try{
+  snapshot=JSON.stringify(S);
+  localStorage.setItem(KEY,snapshot);
+ }catch(e){
+  showStorageWarning('Não foi possível atualizar a cópia local. Exporte um backup agora (Ajustes).');
+  try{snapshot=JSON.stringify(S)}catch(_){return}
+ }
+ if(localDB&&storageMode==='indexedDB'){
+  const value=JSON.parse(snapshot);
+  persistTail=persistTail.then(()=>idbWriteState(value)).catch(e=>{
+   storageMode='localStorage';
+   showStorageWarning('Falha ao gravar no IndexedDB. Os dados continuam preservados na cópia local. '+(e?.message||''));
+  });
+ }
+}
 const ex=id=>S.library.find(e=>e.id===id)||{name:'Exercício'};
 const active=()=>S.sessions.find(s=>s.status==='active');
 const finished=()=>S.sessions.filter(s=>s.status==='finished');
@@ -682,8 +753,11 @@ function csv(){
  finished().forEach(s=>(s.exercises||[]).forEach(e=>doneSets(e).forEach((r,i)=>rows.push([br(s.endedAt),s.workoutName,e.name,i+1,r.actualWeight,r.actualReps,r.setType]))));
  download('treinos.csv','\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(';')).join('\r\n'),'text/csv');
 }
-function apply(data){
- try{const n=normalize(data);localStorage.setItem(KEY,JSON.stringify(n));S=n;locked=false;warn='';drafts={};editId=null;go('treino')}catch(e){alert('Não foi possível gravar o backup. Os dados atuais foram mantidos.')}
+async function apply(data){
+ try{
+  const n=normalize(data);S=n;locked=false;warn='';drafts={};editId=null;
+  save();await persistTail;go('treino');
+ }catch(e){alert('Não foi possível gravar o backup. Os dados atuais foram mantidos.')}
 }
 function restore(ev){
  const f=ev.target.files[0];if(!f)return;const r=new FileReader();
@@ -741,7 +815,7 @@ function initLogin(){
   if(user==='lucas'&&password==='123'){
    screen.hidden=true;
    loginExpiresAt=Date.now()+60*60*1000;
-   load();render();keepAwake();
+   await load();render();keepAwake();
   }else{
    $('login-error').textContent='Login ou senha incorretos.';
    $('login-password').select();
