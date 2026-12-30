@@ -765,12 +765,12 @@ async function apply(data){
   save();await persistTail;go('treino');
  }catch(e){alert('Não foi possível gravar o backup. Os dados atuais foram mantidos.')}
 }
-function restore(ev){
+async function restore(ev){
  const f=ev.target.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{let d;try{d=JSON.parse(r.result);if(!Array.isArray(d.w)||!Array.isArray(d.library))throw 0}catch(e){return alert('Este arquivo não é um backup válido.')}
+ r.onload=async()=>{let d;try{d=JSON.parse(r.result);if(!Array.isArray(d.w)||!Array.isArray(d.library))throw 0}catch(e){return alert('Este arquivo não é um backup válido.')}
   if(!confirm(`Backup com ${d.w.length} treinos e ${(d.h||[]).length} registros. Substituir os dados atuais?`))return;
   try{localStorage.setItem(SAFE,JSON.stringify(S))}catch(e){if(!confirm('Sem espaço para guardar os dados atuais. Restaurar mesmo assim?'))return}
-  apply(d)};
+  await apply(d)};
  r.readAsText(f);
 }
 function updateWorkoutProgress(){
