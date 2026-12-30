@@ -1,0 +1,67 @@
+/*
+ * MEUS TREINOS 4.0.20
+ * Arquivo: css/style.css
+ * FINALIDADE: centralizar cores, layout, componentes e adaptações responsivas.
+ */
+:root{--bg:#e9ebee;--c:#fff;--t:#14161a;--m:#59616b;--l:#cbd0d6;--a:#1f5fbf;--ok:#18733f;color-scheme:light}
+:root[data-t=dark]{--bg:#181b20;--c:#242830;--t:#eef0f3;--m:#a7aeb8;--l:#3a404a;--a:#6ea3f5;color-scheme:dark}
+:root[data-t=black]{--bg:#000;--c:#15171b;--t:#eef0f3;--m:#a7aeb8;--l:#30343b;--a:#6ea3f5;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.4 Roboto,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:62px 14px 90px}
+h1,h2,h3{font-family:'Roboto Condensed','Arial Narrow',sans-serif;margin:0 0 6px;line-height:1.15}h1{font-size:2rem}h3{margin-top:18px}
+p{margin:4px 0}small,.m{color:var(--m)}
+.c{background:var(--c);border-radius:12px;padding:12px;margin-top:10px;border-left:8px solid var(--p,var(--l))}
+button,input,select{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:9px;padding:10px;min-height:44px;max-width:100%}
+button{font-weight:600}input,select{width:100%}
+.r{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.r>*{flex:1;min-width:0}
+.go{background:var(--ok);border-color:var(--ok);color:#fff}.big{width:100%;min-height:64px;font-size:1.25rem;margin-top:8px}
+.set-actions{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.set-actions button{margin-top:0;min-height:64px}
+.set-actions .complete-set{flex:1 1 auto;width:auto;font-size:1.08rem}
+.set-actions .add-set{flex:0 0 104px;width:auto;font-size:.98rem;background:var(--c);color:var(--t)}
+.set-utility{margin-top:8px}
+.exercise-top-actions{display:flex;gap:8px;margin-top:8px;align-items:stretch}
+.exercise-top-actions button{flex:1 1 0;width:auto;min-width:0;min-height:52px;margin-top:0;font-size:1rem}
+@media(max-width:380px){.exercise-top-actions{gap:6px}.exercise-top-actions button{font-size:.9rem;padding:8px 5px}}
+@media(max-width:380px){.set-actions .add-set{flex-basis:88px;font-size:.9rem}.set-actions .complete-set{font-size:1rem}}
+
+.tag{color:#d32f2f;font-weight:700}.done{opacity:.65}
+progress{width:100%;accent-color:var(--ok)}
+nav{position:fixed;top:8px;right:10px;left:auto;z-index:1000;display:flex;flex-direction:column;align-items:flex-end;gap:6px;background:transparent;border:0;padding:0}
+nav .menu-trigger{width:46px;min-width:46px;height:44px;min-height:44px;padding:4px;font-size:1.65rem;line-height:1;background:var(--c);box-shadow:0 1px 5px #0002}
+nav .menu-items{display:none;flex-direction:column;gap:5px;min-width:150px;padding:7px;background:var(--c);border:1px solid var(--l);border-radius:10px;box-shadow:0 3px 12px #0003}
+nav.open .menu-items{display:flex}
+nav .menu-items button{width:100%;text-align:left;padding:9px 12px}
+nav .menu-items button.on{background:var(--t);color:var(--bg)}
+#rest{position:fixed;left:0;right:0;bottom:8px;display:flex;gap:4px;background:var(--bg);border-top:1px solid var(--l);padding:6px;align-items:center;justify-content:space-between}#rest[hidden]{display:none}#rest b{font-size:1.8rem;font-variant-numeric:tabular-nums}
+#warn{color:#d32f2f;font-weight:700}
+@media print{nav,#rest,button{display:none!important}body{background:#fff;color:#000}}
+
+.exercise-images{margin-top:9px;border:1px solid var(--l);border-radius:9px;padding:8px 10px}
+.exercise-images summary{cursor:pointer;font-weight:600;color:var(--a)}
+.exercise-image-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.exercise-image-grid figure{margin:0;min-width:0;background:var(--bg);border:1px solid var(--l);border-radius:8px;padding:6px}
+.exercise-image-grid figcaption{text-align:center;font-size:.8rem;color:var(--m);margin-bottom:5px}
+.exercise-image-grid img{width:100%;height:170px;object-fit:contain;border-radius:6px;background:#111}
+.muted-image{font-size:.85rem;color:var(--m)}
+.workout-title-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.workout-title-row h1{margin:0}.workout-title-row #timer{white-space:nowrap}.exercise-heading{display:flex;align-items:center;gap:8px}.exercise-toggle{flex:0 0 40px;width:40px;min-width:40px;min-height:40px;padding:4px;font-size:1.35rem;line-height:1}\n .set-record-list{margin-top:9px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--l);font-size:.88rem}
+.set-record-list p{margin:3px 0}
+@media(max-width:420px){.exercise-image-grid img{height:125px}}
+
+#workout-progress{position:fixed;top:0;left:0;right:0;z-index:950;background:var(--c);border-bottom:1px solid var(--l);padding:7px 58px 7px 12px;box-shadow:0 2px 8px #0002}
+#workout-progress[hidden]{display:none}
+#workout-progress .progress-inner{max-width:640px;margin:auto}
+#workout-progress .progress-label{display:flex;justify-content:space-between;gap:8px;font-size:.78rem;color:var(--m);margin-bottom:3px}
+#workout-progress progress{display:block;width:100%;height:7px;border:0;border-radius:10px;overflow:hidden}
+#workout-progress progress::-webkit-progress-bar{background:var(--bg);border-radius:10px}
+#workout-progress progress::-webkit-progress-value{background:var(--ok);border-radius:10px}
+#workout-progress progress::-moz-progress-bar{background:var(--ok);border-radius:10px}
+.set-timer{font-size:2rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;padding:10px;border:1px solid var(--l);border-radius:10px;margin-top:8px}
+
+#login-screen{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+#login-screen[hidden]{display:none}
+.login-card{width:min(100%,390px);background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:18px;padding:26px;box-shadow:0 12px 40px #0003}
+.login-card h1{font-size:1.8rem;margin-bottom:6px}.login-card p{color:var(--m);margin-bottom:18px}
+.login-card label{display:block;margin:12px 0 5px;font-weight:600}
+.login-card button{width:100%;margin-top:16px}
+#login-error{color:#d32f2f;min-height:1.4em;font-weight:600;margin-top:10px}
