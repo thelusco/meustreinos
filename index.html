@@ -55,7 +55,26 @@ nav .menu-items button.on{background:var(--t);color:var(--bg)}
 #workout-progress progress::-webkit-progress-value{background:var(--ok);border-radius:10px}
 #workout-progress progress::-moz-progress-bar{background:var(--ok);border-radius:10px}
 .set-timer{font-size:2rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;padding:10px;border:1px solid var(--l);border-radius:10px;margin-top:8px}
+
+#login-screen{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+#login-screen[hidden]{display:none}
+.login-card{width:min(100%,390px);background:var(--c);color:var(--t);border:1px solid var(--l);border-radius:18px;padding:26px;box-shadow:0 12px 40px #0003}
+.login-card h1{font-size:1.8rem;margin-bottom:6px}.login-card p{color:var(--m);margin-bottom:18px}
+.login-card label{display:block;margin:12px 0 5px;font-weight:600}
+.login-card button{width:100%;margin-top:16px}
+#login-error{color:#d32f2f;min-height:1.4em;font-weight:600;margin-top:10px}
 </style></head><body>
+
+<section id="login-screen" aria-label="Acesso ao Meus Treinos">
+ <form class="login-card" id="login-form">
+  <h1>Meus Treinos</h1><p>Entre com suas credenciais para acessar o aplicativo.</p>
+  <label for="login-user">Login</label><input id="login-user" name="username" autocomplete="username" required>
+  <label for="login-password">Senha</label><input id="login-password" name="password" type="password" autocomplete="current-password" required>
+  <label style="display:flex;align-items:center;gap:8px;font-weight:400"><input id="show-login-password" type="checkbox" style="width:20px;min-height:20px"> Mostrar senha</label>
+  <button class="go" type="submit">Entrar</button><div id="login-error" role="alert"></div>
+ </form>
+</section>
+
 <div id="workout-progress" hidden aria-label="Progresso do treino"><div class="progress-inner"><div class="progress-label"><span id="workout-progress-text">Progresso do treino</span><b id="workout-progress-percent">0%</b></div><progress id="workout-progress-bar" max="100" value="0"></progress></div></div>
 <main id="app"></main><div id="rest" hidden></div><nav id="nav"></nav>
 <script>
@@ -669,5 +688,24 @@ function render(){
 }
 function go(p){edit=null;pending=null;histOpen=false;page=p;render();scrollTo(0,0)}
 document.addEventListener('visibilitychange',()=>{tick();keepAwake()});
-load();render();setInterval(tick,500);setInterval(tickStopwatch,37);
+
+function initLogin(){
+ const form=$('login-form'),screen=$('login-screen'),show=$('show-login-password');
+ show.addEventListener('change',()=>{$('login-password').type=show.checked?'text':'password'});
+ form.addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const user=$('login-user').value.trim(),password=$('login-password').value;
+  if(user==='lucas'&&password==='123'){
+   screen.hidden=true;
+   load();render();keepAwake();
+  }else{
+   $('login-error').textContent='Login ou senha incorretos.';
+   $('login-password').select();
+  }
+ });
+}
+initLogin();
+setInterval(()=>{if(!$('login-screen').hidden){return}tick()},500);
+setInterval(()=>{if(!$('login-screen').hidden){return}tickStopwatch()},37);
+
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script></body></html>
