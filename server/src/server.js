@@ -165,6 +165,10 @@ app.post('/api/sync/push', authenticate, asyncRoute(async (req, res) => {
       await client.query('BEGIN');
       await client.query(
         'SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))',
+        [String(req.account.id), `operation:${op.operationId}`]
+      );
+      await client.query(
+        'SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))',
         [String(req.account.id), `${op.entityType}:${op.entityId}`]
       );
 
