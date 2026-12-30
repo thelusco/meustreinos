@@ -137,15 +137,15 @@ function openLocalDB(){
 function idbReadState(){
  return new Promise((resolve,reject)=>{
   const tx=localDB.transaction(DB_STORE,'readonly'),req=tx.objectStore(DB_STORE).get('state');
-  req.onsuccess=()=>resolve(req.result?.value??null);
+  req.onsuccess=()=>resolve(req.result??null);
   req.onerror=()=>reject(req.error||new Error('Falha ao ler os dados locais.'));
   tx.onabort=()=>reject(tx.error||new Error('Leitura local cancelada.'));
  });
 }
-function idbWriteState(value){
+function idbWriteState(value,savedAt=Date.now()){
  return new Promise((resolve,reject)=>{
   const tx=localDB.transaction(DB_STORE,'readwrite');
-  tx.objectStore(DB_STORE).put({key:'state',value,savedAt:Date.now()});
+  tx.objectStore(DB_STORE).put({key:'state',value,savedAt});
   tx.oncomplete=()=>resolve();
   tx.onerror=()=>reject(tx.error||new Error('Falha ao gravar no IndexedDB.'));
   tx.onabort=()=>reject(tx.error||new Error('Gravação local cancelada.'));
@@ -161,9 +161,14 @@ async function load(){
  try{
   localDB=await openLocalDB();
   const stored=await idbReadState();
-  if(stored){
-   S=normalize(stored);
+  const mirrorAt=Number(localStorage.getItem('treinos-local-mirror-at')||0);
+  if(stored && (!raw || Number(stored.savedAt||0)>=mirrorAt)){
+   S=normalize(stored.value);
    storageMode='indexedDB';
+  }else if(raw){
+   S=normalize(JSON.parse(raw));
+   storageMode='indexedDB';
+   await idbWriteState(S,mirrorAt||Date.now());
   }else{
    S=normalize(raw?JSON.parse(raw):{});
    await idbWriteState(S);
@@ -188,13 +193,14 @@ function save(){
  try{
   snapshot=JSON.stringify(S);
   localStorage.setItem(KEY,snapshot);
+  localStorage.setItem('treinos-local-mirror-at',String(Date.now()));
  }catch(e){
   showStorageWarning('Não foi possível atualizar a cópia local. Exporte um backup agora (Ajustes).');
   try{snapshot=JSON.stringify(S)}catch(_){return}
  }
  if(localDB&&storageMode==='indexedDB'){
-  const value=JSON.parse(snapshot);
-  persistTail=persistTail.then(()=>idbWriteState(value)).catch(e=>{
+  const value=JSON.parse(snapshot),savedAt=Number(localStorage.getItem('treinos-local-mirror-at')||Date.now());
+  persistTail=persistTail.then(()=>idbWriteState(value,savedAt)).catch(e=>{
    storageMode='localStorage';
    showStorageWarning('Falha ao gravar no IndexedDB. Os dados continuam preservados na cópia local. '+(e?.message||''));
   });
