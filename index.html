@@ -166,9 +166,10 @@ async function load(){
    S=normalize(stored.value);
    storageMode='indexedDB';
   }else if(raw){
+   if(!localStorage.getItem('treinos-backup-pre-4'))localStorage.setItem('treinos-backup-pre-4',raw);
    S=normalize(JSON.parse(raw));
-   storageMode='indexedDB';
    await idbWriteState(S,mirrorAt||Date.now());
+   storageMode='indexedDB';
   }else{
    S=normalize(raw?JSON.parse(raw):{});
    await idbWriteState(S);
@@ -815,7 +816,7 @@ function requireLogin(){
 function initLogin(){
  const form=$('login-form'),screen=$('login-screen'),show=$('show-login-password');
  show.addEventListener('change',()=>{$('login-password').type=show.checked?'text':'password'});
- form.addEventListener('submit',ev=>{
+ form.addEventListener('submit',async ev=>{
   ev.preventDefault();
   const user=$('login-user').value.trim(),password=$('login-password').value;
   if(user==='lucas'&&password==='123'){
