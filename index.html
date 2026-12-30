@@ -201,8 +201,39 @@ function startRest(sec){const a=active();if(!a||!S.config.rest||!sec)return;a.re
 function tickStopwatch(){
  (active()?.exercises||[]).forEach(e=>{if(!e.activeTimerStartedAt)return;const node=$('set-timer-'+e.exerciseId);if(node)node.textContent=formatStopwatch(Date.now()-e.activeTimerStartedAt)});
 }
+let lastWorkoutInteractionAt=Date.now(),idleNotificationSent=false;
+function requestWorkoutNotificationPermission(){
+ if('Notification' in window&&Notification.permission==='default'){
+  Notification.requestPermission().catch(()=>{});
+ }
+}
+function noteWorkoutInteraction(){
+ if(!active())return;
+ lastWorkoutInteractionAt=Date.now();
+ idleNotificationSent=false;
+}
+async function sendWorkoutIdleNotification(){
+ if(idleNotificationSent||!active()||!('Notification' in window)||Notification.permission!=='granted')return;
+ idleNotificationSent=true;
+ const title='Meus Treinos — treino em andamento';
+ const options={body:'Você está há 15 minutos sem interagir com o treino. Verifique se ele ainda está em andamento.',tag:'meus-treinos-inatividade',renotify:false};
+ try{
+  if('serviceWorker' in navigator){
+   const reg=await navigator.serviceWorker.ready;
+   await reg.showNotification(title,options);
+  }else new Notification(title,options);
+ }catch(e){
+  try{new Notification(title,options)}catch(_){}
+ }
+}
+function checkWorkoutIdle(){
+ if(!active()){idleNotificationSent=false;return}
+ if(!idleNotificationSent&&Date.now()-lastWorkoutInteractionAt>=15*60*1000)sendWorkoutIdleNotification();
+}
+['pointerdown','keydown','input','change','touchstart'].forEach(type=>document.addEventListener(type,noteWorkoutInteraction,{capture:true,passive:true}));
 function tick(){
  const a=active(),el=$('timer');
+ checkWorkoutIdle();
  if(a&&el){const s=Math.floor((Date.now()-a.startedAt)/1000);el.textContent=`${Math.floor(s/60)} min ${s%60} s`}
  tickStopwatch();
  const bar=$('rest');if(!a?.restEnd){bar.hidden=true;return}
@@ -235,6 +266,8 @@ function expandAllExercises(w,expand){
 }
 function start(w){
  if(active())return;
+ requestWorkoutNotificationPermission();
+ lastWorkoutInteractionAt=Date.now();idleNotificationSent=false;
  S.sessions.unshift({id:uid(),workoutId:w.id,workoutName:w.n,startedAt:Date.now(),date:dkey(Date.now()),status:'active',exercises:[]});
  drafts={};setCurrentExercise(active(),w);save();render();keepAwake();scrollTo(0,0);
 }
@@ -256,6 +289,7 @@ function finish(discard){
   S.h.unshift({id:a.workoutId,n:a.workoutName,t:a.endedAt,date:dkey(a.endedAt),sessionId:a.id,durationMs:a.durationMs});
   summarySessionId=a.id;
  }
+ idleNotificationSent=false;lastWorkoutInteractionAt=Date.now();
  save();render();keepAwake();
 }
 function card(a,w,x,i){
